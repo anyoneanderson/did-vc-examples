@@ -226,6 +226,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/favicon.ico' and not post:
                 return self.send(204, b'')
             assets = {'/': ('index.html', 'text/html; charset=utf-8'),
+                      '/issuer': ('index.html', 'text/html; charset=utf-8'),
+                      '/wallet': ('index.html', 'text/html; charset=utf-8'),
                       '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
                       '/style.css': ('style.css', 'text/css; charset=utf-8')}
             if not post and path in assets:

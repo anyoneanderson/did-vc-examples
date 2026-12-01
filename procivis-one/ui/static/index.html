@@ -9,16 +9,12 @@
 </head>
 <body>
   <a class="skip" href="#main">本文へ移動</a>
-  <header class="header"><a class="brand" href="/">修了証ウォレット<span>学習用デモ</span></a><span class="local">このPCに保存</span></header>
+  <header class="header"><a class="brand" href="/" id="brand">修了証を受け取る体験</a><a class="entrance-link" href="/">体験の入口へ</a><span class="local">学習用デモ</span></header>
   <div class="shell">
-    <nav aria-label="操作する役割" class="navigation">
-      <button id="wallet-tab" aria-current="page">受講者のウォレット</button>
-      <button id="issuer-tab">研修会社の発行画面</button>
-    </nav>
     <main id="main" tabindex="-1">
       <div id="notice" role="status" aria-live="polite"></div>
       <div id="error" role="alert" hidden></div>
-      <div id="screen" aria-busy="true"><p class="loading">保存した修了証を読み込んでいます…</p></div>
+      <div id="screen" aria-busy="false"><p class="loading">保存した修了証を読み込んでいます…</p></div>
     </main>
     <footer>
       <p>山田花子さんとExample研修社は架空の人物・組織です。</p>
