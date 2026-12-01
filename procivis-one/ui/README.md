@@ -1,0 +1,159 @@
+# Procivisで修了証を受け取る画面（第4回の教材）
+
+Example研修社が発行案内を作成し、山田花子さんが内容を確認して修了証を受け取るローカルデモです。
+画面は実際のProcivis One Core APIへ接続します。鍵と証明はディスクへ保存し、再起動後も同じ証明を表示できます。
+架空のデータと、本人確認・研修修了の確認が済んでいる前提は[共通題材](../../docs/scenario.md)に従います。
+
+## 必要な環境
+
+- Git、Python 3.11以上、Docker EngineとCompose v2。Pythonパッケージはルートのrequirements.txtを使います。
+- 18200番（画面）と18204番（Core）が空いていること。PostgreSQLはホストへポートを公開しません。
+- 第3回と同じProcivis One Core v1.87.2、PostgreSQL 18.3を使います。依存するコミットとdigestは[versions.json](../../versions.json)に記載しています。
+
+2026年12月1日にmacOS 26.3.1、Apple Silicon、Python 3.14.8、Docker Engine 29.3.1、Compose 5.1.1で確認しました。
+WindowsとLinuxの操作手順は未検証です。WindowsでPythonコマンドを実行する場合は、仮想環境の実行ファイルのパスを環境に合わせてください。
+
+## 準備と起動
+
+リポジトリのルートで実行します。第3回から使っている場合は仮想環境を再利用できます。
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python procivis-one/ui/server.py --prepare
+docker compose -f compose.chapter04.yaml up -d --build
+.venv/bin/python procivis-one/ui/server.py
+```
+
+第3回で修正済みのリリースビルド用イメージを作成している場合は、起動コマンドを次に替えられます。
+
+```sh
+docker compose -f compose.chapter04.yaml up -d --no-build
+```
+
+画面用サーバーが次を表示したら、[http://localhost:18200](http://localhost:18200)を開きます。
+
+```text
+受領画面: http://localhost:18200
+```
+
+Coreの起動直後に接続エラーが出た場合は、少し待って「再読み込み」を押してください。
+[CoreのSwagger](http://localhost:18204/swagger-ui/index.html)から`GET /health`を実行すると204が返ります。
+第3回の18101〜18104番の環境は、そのまま併用できます。
+
+## 画面の操作
+
+1. 「研修会社の発行画面」で、固定の架空データを確認して「発行案内を作成する」を押します。
+2. 受講者の画面へ切り替わったら「発行案内を開く」を押します。この操作でCoreが案内を読み取ります。
+3. 発行元と修了証の内容を確認して「修了証を受け取る」を押します。CoreがOpenID4VCIで証明を取得して保存します。
+4. 「受領済み」と、保存した証明の内容・証明IDが表示されます。ウォレットの一覧やブラウザの再読み込みからも開けます。
+
+受領前は発行者側の登録データ、受領後は保有者側に保存した証明の属性をCoreから取得して表示します。
+受領済みは保存状態を表します。採用企業の検証や業務上の受け入れ判断は第5回以降で扱います。
+
+「受け取りをやめる」は、この画面での案内を中止済みにします。
+v1.87.2では受領前の案内に`issuance-reject`を呼ぶと`BR_0004`（対象の証明がない）が返ったため、教材側で受領操作を止めています。
+発行者側のコードの失効処理は行っていません。
+
+## 保存場所と処理の分担
+
+```mermaid
+flowchart LR
+  browser[ブラウザ :18200] --> ui[Pythonの画面用API]
+  ui -->|管理API| core[Procivis One Core :18204]
+  core -->|発行者と保有者の処理| core
+  core --> pg[(PostgreSQL)]
+  ui --> sqlite[(画面用SQLite)]
+```
+
+この教材では、発行者と受講者をCore内の別組織・別鍵で作ります。
+Coreの発行者機能とウォレット機能の間でOpenID4VCIを実行しますが、どちらも同じPC・同じCoreプロセス内です。
+画面用APIはPython標準ライブラリで実装しており、Node.jsや追加のWebフレームワークは不要です。
+
+| 保存先 | 内容 |
+|---|---|
+| `runtime/chapter04/postgres/` | Coreのデータベース。暗号化された秘密鍵、証明、組織、発行処理の状態 |
+| `runtime/chapter04/config/` | Coreの暗号化キー、管理トークン、DB接続設定 |
+| `runtime/chapter04/ui.sqlite3` | 画面で使う組織・鍵のID、発行案内URL、受領結果の対応 |
+
+秘密鍵はCoreが生成して管理します。画面へ秘密鍵や管理トークン、発行案内の事前認可コードは返しません。
+`runtime/`はGit管理外で、親の`chapter04/`ディレクトリは所有者だけがアクセスできる権限にします。
+Coreはコンテナ内のUID 1000で設定を読むため、マウントする`config/`のディレクトリと`override.json`には読み取り権限を付けています。
+バックアップ・復元では上の保存先をまとめて扱ってください。DBだけを残して暗号化キーを作り直すと、既存の秘密鍵を読み出せません。
+
+`--prepare`は既存の設定と暗号化キーを再利用します。
+DBがあるのに設定の完了マーカーがない場合は、キーを再生成せず停止します。
+
+## 再起動と動作確認
+
+画面用サーバーを動かしたまま、別ターミナルで実行します。
+次のコマンドはテスト用の修了証と中止した案内を追加します。
+
+```sh
+.venv/bin/python procivis-one/ui/check.py
+```
+
+コンテナの削除・再作成を含めて確認する場合は次を使います。
+対象は第4回用ComposeのCoreとDBだけです。
+
+```sh
+.venv/bin/python procivis-one/ui/check.py --restart
+```
+
+成功時には次を表示します。
+
+```text
+PASS: 他サイトからの操作・外部URL・不明な案内の拒否
+PASS: 受領・内容の一致・二重操作で同じ証明ID
+PASS: 受領中止と中止済み案内の拒否
+PASS: Coreが受領済み案内の再使用をinvalid_grantで拒否
+PASS: 受領・内容の一致・二重操作で同じ証明ID
+PASS: コンテナ再作成後の同じ証明・同じ鍵での新規発行と受領
+確認完了。テスト用の修了証と中止した案内はウォレットに残ります。
+```
+
+Coreへの再送では、同じ事前認可コードの引き換えが`invalid_grant`となることを確認します。
+画面用APIへの二重操作では、Coreへ再送せず、保存済みの証明IDを返します。
+再起動の検査は保存した文字列の表示だけでなく、同じ発行者鍵と受講者鍵で新しい証明を発行・受領するところまで実行します。
+
+画面の通信エラーを試すには、Coreだけを止めて「再読み込み」を押します。
+
+```sh
+docker compose -f compose.chapter04.yaml stop core
+# 画面で接続エラーを確認後、再び起動する。
+docker compose -f compose.chapter04.yaml up -d --no-build
+```
+
+## 停止と削除
+
+画面用サーバーのターミナルでCtrl+Cを押し、次を実行します。
+
+```sh
+docker compose -f compose.chapter04.yaml down
+```
+
+コンテナとネットワークは削除されますが、鍵と証明は残ります。
+再び`up -d --no-build`と`server.py`を実行すると、同じウォレットを開けます。
+
+保存した証明も含めて最初からやり直す場合だけ、停止後に以下を実行します。
+第4回用DBの中身をコンテナのroot権限で削除し、ホスト側の設定と画面用DBも削除します。
+
+```sh
+docker compose -f compose.chapter04.yaml run --rm --no-deps --user 0 \
+  --entrypoint sh database -c 'rm -rf /var/lib/postgresql/18'
+rm -rf runtime/chapter04
+docker compose -f compose.chapter04.yaml down
+```
+
+その後、準備から実行してください。共有のDockerイメージと第3回のデータは残ります。
+
+## 版、利用条件、確認範囲
+
+第4回の公開タグは記事公開時に作成します。既存の`chapter-03-v1.0.0`は変更しません。
+サンプル固有のコードは[MIT License](../../LICENSE)、ProcivisとPostgreSQLの利用条件は[THIRD_PARTY.md](../../THIRD_PARTY.md)を参照してください。
+質問や不具合は[Issue #4](https://github.com/anyoneanderson/did-vc-examples/issues/4)または[新しいIssue](https://github.com/anyoneanderson/did-vc-examples/issues/new)へお願いします。秘密鍵、トークン、生ログは添付しないでください。
+
+今回確認したのは、ローカルの単一利用者による受領とディスク保存です。
+画面は127.0.0.1だけで待ち受け、Host・Origin・JSON形式・専用ヘッダーを検査します。認証、複数利用者の権限分離、HTTPS、スマホへの鍵保存は実装していません。
+デモ自身が作った発行案内だけを受け付けるため、外部URLを渡して汎用ウォレットとして使う機能もありません。
+Procivisの新規ソースビルドは第3回の手順に従います。今回の受領画面の検証では、既存のリリースビルド済みイメージを再利用しています。

@@ -5,7 +5,13 @@ ZenChAIneのDID/VC連載と電子書籍に向けた公開教材です。
 
 2026年10月20日に両実装を動かし、正常な証明の受け入れと9つの失敗入力の拒否を確認しました。
 ただし、狙った検査で拒否されたことまで確認できたのはそれぞれ10件中9件であり、残る2件の挙動は[検証結果](docs/results.md)に記載しています。
-主教材の選定と第3回の記事公開はこれからです。
+第3回は2026年12月1日に公開しました。第4回と第5回はProcivis One Coreを主教材にします。
+
+## 第4回：画面で修了証を受け取る
+
+[受領画面の手順](procivis-one/ui/README.md)では、研修会社の発行案内から修了証を受け取り、保存した内容をブラウザで確認できます。
+鍵と証明をローカルディスクに保存するため、コンテナを再作成しても残ります。
+第3回とは別のComposeプロジェクトと18200・18204番ポートを使います。以下は第3回の比較実験の手順です。
 
 ## システムの構成
 
@@ -84,10 +90,12 @@ docker compose --profile walt --profile procivis down
 
 walt.idのウォレットはメモリ、Procivisのデータベースは一時ファイルシステムを使います。
 コンテナの停止で証明の保存データは失われ、次回起動時に作り直します。
-鍵、認証情報、実行結果、取得したソースも削除する場合は、リポジトリのルートで次を実行します。
+第3回の鍵、認証情報、実行結果も削除する場合は、リポジトリのルートで次を実行します。
+第4回の保存データ、共有する仮想環境と取得したソースは残します。
 
 ```sh
-rm -rf runtime .venv
+rm -rf runtime/walt runtime/procivis
+rm -f runtime/walt-results.json runtime/procivis-results.json runtime/walt-run-meta.json runtime/procivis-run-meta.json
 # ローカルでビルドした教材用イメージも不要なら削除する。
 docker image rm did-vc-examples-procivis:v1.87.2
 ```
@@ -102,13 +110,14 @@ docker image rm did-vc-examples-procivis:v1.87.2
 3. [固定版](versions.json)、[利用条件](THIRD_PARTY.md)、[既知の制約](docs/limitations.md)
 
 `preparation-v0.1.0`は準備資料のタグです。
-この実装をレビューした後、記事公開時に`chapter-03-v1.0.0`などのタグを作成し、記事から固定版を参照します。
+第3回の記事は`chapter-03-v1.0.0`を参照します。第4回のタグは記事公開時に作成します。
 公開済みタグは付け替えません。
 
 ## 連載と問い合わせ
 
 - [第1回：証明書形式の比較](https://zench-aine.io/media/vc-formats-comparison)
 - [第2回：主要OSS](https://zench-aine.io/media/did-vc-oss-landscape)
+- [第3回：ローカル起動とAPI操作](https://zench-aine.io/media/did-vc-oss-local-setup)
 - [電子書籍のEpic](https://github.com/anyoneanderson/ZenchainWeb/issues/197) / [実装Issue](https://github.com/anyoneanderson/did-vc-examples/issues/1)
 
 サンプル固有のコード、文書、架空データは[MIT License](LICENSE)です。

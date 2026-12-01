@@ -41,8 +41,8 @@ def walt():
     (root / 'ready').touch()
 
 
-def procivis():
-    root = ROOT / 'runtime/procivis'
+def procivis(root=None, port=18104):
+    root = root or ROOT / 'runtime/procivis'
     if not (root / 'ready').exists():
         root.mkdir(parents=True, exist_ok=True)
         password, token = secrets.token_hex(24), secrets.token_hex(32)
@@ -51,7 +51,7 @@ def procivis():
         (root / 'db.env').write_text('POSTGRES_USER=core\nPOSTGRES_DB=core\nPOSTGRES_PASSWORD=' + password + '\n')
         (root / 'db.env').chmod(0o600)
         config = {'app': {'databaseUrl': 'postgresql://core:' + password + '@database/core',
-            'coreBaseUrl': 'http://localhost:18104', 'serverIp': '0.0.0.0', 'serverPort': 18104,
+            'coreBaseUrl': f'http://localhost:{port}', 'serverIp': '0.0.0.0', 'serverPort': port,
             'traceJson': False, 'traceLevel': 'warn', 'hideErrorResponseCause': False,
             'enableServerInfo': True, 'enableOpenApi': True, 'enableExternalEndpoints': True,
             'enableManagementEndpoints': True, 'enableHistoryCreateEndpoint': True,

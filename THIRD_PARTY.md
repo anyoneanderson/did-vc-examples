@@ -13,7 +13,7 @@ OSSのソースは`runtime/`へ取得し、このリポジトリへコピーし�
 | cffi | 2.1.1 | [MIT-0](https://pypi.org/project/cffi/2.1.1/) | Python間接依存 |
 | pycparser | 3.11 | [BSD-3-Clause](https://pypi.org/project/pycparser/3.11/) | Python間接依存 |
 | typing_extensions | 4.16.0 | [PSF-2.0](https://pypi.org/project/typing-extensions/4.16.0/) | Python間接依存 |
-| PostgreSQL | 18.3 | [PostgreSQL License](https://www.postgresql.org/about/licence/) | 公式コンテナ。データは一時保存 |
+| PostgreSQL | 18.3 | [PostgreSQL License](https://www.postgresql.org/about/licence/) | 公式コンテナ。第3回は一時保存、第4回はローカルディスクへ保存 |
 
 コンテナのdigestは[versions.json](versions.json)、Pythonの固定版は[requirements.txt](requirements.txt)にあります。
 Rust依存は取得したProcivisのCargo.lockに従い、`cargo build --locked`でビルドします。
