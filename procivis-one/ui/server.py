@@ -283,7 +283,14 @@ def main():
         # The outer chapter04 directory is private on the host. Core runs as
         # UID 1000 and needs to traverse this read-only mount inside Docker.
         config.chmod(0o755)
-        procivis(DATA / 'config', 18204)
+        # Public upstream source/config files must remain readable by UID 1000
+        # after Docker COPY. Secret files already have explicit permissions,
+        # and the outer DATA directory remains private.
+        previous_mask = os.umask(0o022)
+        try:
+            procivis(DATA / 'config', 18204)
+        finally:
+            os.umask(previous_mask)
         print('Prepared chapter 4. Configuration is saved under ignored runtime/chapter04/.')
         return
     if not (DATA / 'config/ready').exists():
