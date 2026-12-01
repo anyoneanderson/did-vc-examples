@@ -35,6 +35,7 @@ def call(path, post=False, status=200, origin=BASE, host=None, body=None):
 def roundtrip():
     offer = call('/api/offers', True, 201)
     path = '/api/offers/' + offer['id']
+    call(path + '/inspect', status=409)
     call(path + '/accept', True, 409)  # Consent stage has not been opened yet.
     opened = call(path + '/prepare', True)
     assert opened['claims'] == FIXTURE['claims']
@@ -43,6 +44,18 @@ def roundtrip():
     repeat = call(path + '/accept', True)
     assert repeat['credentialId'] == accepted['credentialId']
     print('PASS: 受領・内容の一致・二重操作で同じ証明ID')
+    inspection = call(path + '/inspect')
+    assert inspection['credentialId'] == accepted['credentialId']
+    assert inspection['raw'].endswith('~') and all(inspection['checks'].values())
+    assert {d['name']: d['value'] for d in inspection['disclosures']} == FIXTURE['claims']
+    assert all(inspection['reconstructed'][k] == v for k, v in FIXTURE['claims'].items())
+    assert inspection['identities']['issuer']['did'].startswith('did:key:')
+    assert inspection['identities']['holder']['did'] is None
+    for identity in inspection['identities'].values():
+        assert set(identity['publicJwk']) == {'kty', 'crv', 'x', 'y'}
+    assert (DATA / 'config/token').read_text().strip() not in json.dumps(inspection)
+    assert call(path + '/inspect')['raw'] == inspection['raw']
+    print('PASS: 保存済み原文・デコード・署名とハッシュ・公開鍵の対応')
     return accepted
 
 
@@ -88,6 +101,7 @@ def main():
     call('/api/state', status=403, host='unrelated.example:18200')
     call('/api/offers', True, 400, body=b'{"url":"http://unrelated.example"}')
     call('/api/offers/' + '0'*36, status=404)
+    call('/api/offers/' + '0'*36 + '/inspect', status=404)
     print('PASS: 他サイトからの操作・外部URL・不明な案内の拒否')
     accepted = roundtrip()
     offer = call('/api/offers', True, 201)

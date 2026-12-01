@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Chapter 4: a loopback-only UI for the real Procivis Core wallet APIs."""
 import argparse
+import base64
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -8,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import subprocess
 import sys
 import threading
 import urllib.error
@@ -17,6 +19,7 @@ import uuid
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from lab import FIXTURE, ApiError, request
+from inspection import InspectionError, inspect_sdjwt, public_key_info
 
 DATA = ROOT / 'runtime/chapter04'
 STATIC = Path(__file__).parent / 'static'
@@ -132,7 +135,8 @@ class WalletDemo:
             offer['status'] = detail['state']
             self.save(offer)
         # Preview comes from the issuer's stored credential; accepted content is
-        # read from the holder's copy. No signed bytes or bearer codes go to UI.
+        # read from the holder's copy. Raw bytes are only sent by the explicit
+        # inspector endpoint; bearer codes are never returned to the browser.
         source = detail if detail and detail['state'] in ('ACCEPTED', 'EXPIRED') else self.api(
             '/api/credential/v1/' + offer['issuerCredential'])
         return {'id': offer['id'], 'createdAt': offer['createdAt'], 'status': offer['status'],
@@ -188,6 +192,53 @@ class WalletDemo:
         rows = self.db.execute('SELECT value FROM offers ORDER BY rowid DESC').fetchall()
         return {'offers': [self.public_offer(json.loads(row[0])) for row in rows]}
 
+    def identities(self):
+        result = {}
+        for role in ('issuer', 'holder'):
+            identifier_id = self.get_setting(role)
+            if not identifier_id:
+                result[role] = None
+                continue
+            identifier = self.api('/api/identifier/v1/' + identifier_id)
+            key = self.api('/api/key/v1/' + self.get_setting(role + 'Key'))
+            result[role] = {**public_key_info(key), 'identifierId': identifier_id,
+                            'name': identifier['name'], 'type': identifier['type'],
+                            'did': identifier.get('did', {}).get('did')}
+        return result
+
+    def inspect(self, offer):
+        current = self.public_offer(offer)
+        if current['status'] not in ('ACCEPTED', 'EXPIRED') or not current['credentialId']:
+            raise DemoError('修了証を受け取ってから原文を確認できます。')
+        identities = self.identities()
+        # The fixed Core REST API does not export stored credential bytes.
+        # Read ONLY this holder credential blob; never query key storage.
+        credential_id = str(uuid.UUID(current['credentialId']))
+        holder_id = str(uuid.UUID(self.get_setting('holder')))
+        query = ("SELECT encode(b.value, 'base64') FROM blob_storage b "
+                 "JOIN credential c ON c.credential_blob_id=b.id "
+                 f"WHERE c.id='{credential_id}' AND c.holder_identifier_id='{holder_id}' "
+                 "AND c.role='HOLDER' AND c.deleted_at IS NULL AND b.type='CREDENTIAL' "
+                 "AND octet_length(b.value)<=131072;")
+        try:
+            output = subprocess.run(
+                ['docker', 'compose', '-f', 'compose.chapter04.yaml', 'exec', '-T',
+                 '-e', 'PGOPTIONS=-c default_transaction_read_only=on -c statement_timeout=5000',
+                 'database', 'psql', '-X', '-U', 'core', '-d', 'core', '-At', '-c', query],
+                cwd=ROOT, capture_output=True, text=True, timeout=15, check=True)
+        except (OSError, subprocess.SubprocessError):
+            raise DemoError('保存済み証明を読み取れません。Dockerと第4回のデータベースの起動状態を確認してください。', 503) from None
+        if not output.stdout.strip():
+            raise DemoError('この受領済み証明の原文を取得できませんでした。', 404)
+        raw = base64.b64decode(output.stdout).decode('utf-8')
+        result = inspect_sdjwt(raw, identities['issuer'], identities['holder'])
+        reconstructed = result['reconstructed']
+        result['checks']['storedClaimsMatch'] = reconstructed is not None and all(
+            reconstructed.get(k) == v for k, v in current['claims'].items())
+        return {**result, 'credentialId': credential_id, 'identities': identities,
+                'source': 'Procivis One Core v1.87.2 / holder credential_blob',
+                'protocol': 'OPENID4VCI_FINAL1'}
+
 
 class Handler(BaseHTTPRequestHandler):
     server_version = 'LocalCredentialDemo/1'
@@ -237,19 +288,25 @@ class Handler(BaseHTTPRequestHandler):
                 demo = self.server.demo
                 if path == '/api/state' and not post:
                     return self.send(200, demo.state())
+                if path == '/api/identities' and not post:
+                    return self.send(200, demo.identities())
                 if path == '/api/offers' and post:
                     return self.send(201, demo.create_offer())
-                match = re.fullmatch(r'/api/offers/([a-f0-9-]{36})(?:/(prepare|accept|reject))?', path)
+                match = re.fullmatch(r'/api/offers/([a-f0-9-]{36})(?:/(prepare|accept|reject|inspect))?', path)
                 if match:
                     offer = demo.offer(match[1])
                     if not post and not match[2]:
                         return self.send(200, demo.public_offer(offer))
-                    if post and match[2]:
+                    if not post and match[2] == 'inspect':
+                        return self.send(200, demo.inspect(offer))
+                    if post and match[2] in ('prepare', 'accept', 'reject'):
                         fn = {'prepare': demo.prepare_offer, 'accept': demo.accept, 'reject': demo.reject}[match[2]]
                         return self.send(200, fn(offer))
                 raise DemoError('ページが見つかりません。', 404)
         except DemoError as error:
             self.send(error.status, {'error': str(error)})
+        except InspectionError as error:
+            self.send(422, {'error': str(error)})
         except (ValueError, json.JSONDecodeError):
             self.send(400, {'error': 'リクエストの形式が正しくありません。'})
         except ApiError as error:
