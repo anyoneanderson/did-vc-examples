@@ -1,0 +1,23 @@
+name: did-vc-chapter04
+services:
+  database:
+    image: postgres:18.3@sha256:7e32e9833a6fb1c92c32552794cb6ed569d51b445a54907d35fc112ef39684db
+    env_file: ./runtime/chapter04/config/db.env
+    volumes:
+      - ./runtime/chapter04/postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U core -d core"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  core:
+    image: did-vc-examples-procivis:v1.87.2
+    build:
+      context: ./runtime/upstream/one-core
+      dockerfile: ../../../procivis-one/Dockerfile
+    ports: ["127.0.0.1:18204:18204"]
+    volumes:
+      - ./runtime/chapter04/config:/lab:ro
+    depends_on:
+      database:
+        condition: service_healthy
