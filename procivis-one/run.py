@@ -111,7 +111,7 @@ def receive_controlled(context, holder):
     return issued['credentials'][0]['credential']
 
 
-def run_case(case):
+def run_case(case, log_compose=None):
     case_id = case['id']
     context = setup(case_id)
     holder = new_key()
@@ -164,7 +164,8 @@ def run_case(case):
         decision, observed = 'REJECT', None
         # Server omits detailed causes from some HTTP responses. Match only the
         # correlated request's logs and retain a fixed diagnostic label, not raw logs.
-        logs = subprocess.run(['docker', 'compose', '--profile', 'procivis', 'logs', '--no-color', '--since', '2m', 'core'],
+        compose = log_compose or ['docker', 'compose', '--profile', 'procivis']
+        logs = subprocess.run([*compose, 'logs', '--no-color', '--since', '2m', 'core'],
                               cwd=ROOT, capture_output=True, text=True, check=True)
         correlated = '\n'.join(line for line in (logs.stdout + logs.stderr).splitlines() if request_id in line)
         patterns = {'Required claim not submitted': 'required-claims',

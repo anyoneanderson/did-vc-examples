@@ -63,11 +63,11 @@ function inspectionPanel(offer) {
 }
 function home() {
   return `<section class="intro"><p class="lesson">DID/VCを、発行する人と受け取る人の両方から体験</p>
-    <h1>会社から届く修了証を、<br>自分のウォレットへ。</h1><p>研修会社が証明を発行し、受講者が内容を確認して受け取ります。<br class="desktop-only">2つの画面を開いて、証明が手元に届くまでを試してみましょう。</p></section>
+    <h1>会社から届く修了証を、<br>自分のウォレットへ。</h1><p>研修会社が証明を発行し、受講者が内容を確認して受け取ります。<br class="desktop-only">発行・受領の後は、採用企業への提示まで試せます。</p></section>
     <div class="role-path"><section class="role-entry company-entry"><span class="step">1 / 発行する人</span><h2>研修会社の発行画面</h2><p class="role-name">Example研修社 · 発行者（Issuer）</p><p>山田花子さんの修了記録から発行案内を作成し、受取リンクを渡します。</p>${newTab('/issuer','発行画面を開く','button primary')}</section>
     <div class="handoff-arrow" aria-hidden="true">→<span>受取リンク</span></div>
     <section class="role-entry person-entry"><span class="step">2 / 受け取る人</span><h2>受講者のウォレット</h2><p class="role-name">山田花子さん · 保有者（Holder）</p><p>届いた案内を開き、修了証の内容を確認して、自分のウォレットに保存します。</p>${newTab('/wallet','ウォレットを開く','button primary')}</section></div>
-    <section class="first-time"><h2>はじめて試すときは</h2><ol><li>発行画面で「発行案内を作成する」を押します。</li><li>表示された受取リンクから、受講者のウォレットを開きます。</li><li>「発行案内を開く」で内容を確認し、「修了証を受け取る」を押します。</li></ol><p>この体験では1人で両方の役割を操作します。2つの画面は同じPCで動き、受け取った証明は再起動後も残ります。</p></section>`;
+    <section class="role-entry verifier-entry"><span class="step">3 / 確認する人</span><h2>採用企業の検証画面</h2><p class="role-name">Example採用社 · 検証者（Verifier）</p><p>修了証の提示を依頼し、氏名・研修コード・修了日を確認します。メールアドレスは求めません。</p>${newTab('/verifier','検証画面を開く','button primary')}</section><section class="first-time"><h2>はじめて試すときは</h2><ol><li>発行画面で「発行案内を作成する」を押します。</li><li>表示された受取リンクから、受講者のウォレットを開きます。</li><li>「発行案内を開く」で内容を確認し、「修了証を受け取る」を押します。</li></ol><p>この体験では1人で両方の役割を操作します。2つの画面は同じPCで動き、受け取った証明は再起動後も残ります。</p></section>`;
 }
 function issuerList() {
   if (!offers.length) return '<div class="empty compact"><p>発行案内はまだありません。上の修了記録から作成してください。</p></div>';
@@ -88,7 +88,7 @@ function wallet() {
   const received = offers.filter(saved), pending = offers.filter(o => !saved(o));
   return `<div class="wallet-welcome"><div class="avatar" aria-hidden="true">花</div><div><p>山田花子さんの</p><h1>マイウォレット</h1></div><button data-action="reload">再読み込み</button></div><p class="wallet-description">受け取った証明を、手元に。いつでもここから確認できます。</p>
     ${identityCard('holder',identities.holder)}
-    <h2>保存した修了証 <span class="count">${received.length}</span></h2>${received.length ? walletList(received,true) : `<section class="empty"><div class="empty-wallet" aria-hidden="true">✓</div><h3>最初の修了証を受け取りましょう</h3><p>研修会社から届く受取リンクを開くと、<br>修了証の内容を確認して保存できます。</p><a href="/">体験の入口で手順を確認する</a></section>`}
+    <section class="handoff"><h2>採用企業へ修了証を提示する</h2><p>相手と送る情報を確認してから提示できます。</p><a class="button primary" href="/present">提示の依頼を見る</a></section><h2>保存した修了証 <span class="count">${received.length}</span></h2>${received.length ? walletList(received,true) : `<section class="empty"><div class="empty-wallet" aria-hidden="true">✓</div><h3>最初の修了証を受け取りましょう</h3><p>研修会社から届く受取リンクを開くと、<br>修了証の内容を確認して保存できます。</p><a href="/">体験の入口で手順を確認する</a></section>`}
     ${pending.length ? `<h2 class="history-title">研修会社からの案内 <span class="count">${pending.length}</span></h2><p class="hint">このデモでは、会社が作成した案内をここにも表示します。</p>${walletList(pending,false)}` : ''}`;
 }
 function detail(offer) {
