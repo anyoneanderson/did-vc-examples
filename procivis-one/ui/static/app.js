@@ -67,7 +67,7 @@ function home() {
     <div class="role-path"><section class="role-entry company-entry"><span class="step">1 / 発行する人</span><h2>研修会社の発行画面</h2><p class="role-name">Example研修社 · 発行者（Issuer）</p><p>山田花子さんの修了記録から発行案内を作成し、受取リンクを渡します。</p>${newTab('/issuer','発行画面を開く','button primary')}</section>
     <div class="handoff-arrow" aria-hidden="true">→<span>受取リンク</span></div>
     <section class="role-entry person-entry"><span class="step">2 / 受け取る人</span><h2>受講者のウォレット</h2><p class="role-name">山田花子さん · 保有者（Holder）</p><p>届いた案内を開き、修了証の内容を確認して、自分のウォレットに保存します。</p>${newTab('/wallet','ウォレットを開く','button primary')}</section></div>
-    <section class="role-entry verifier-entry"><span class="step">3 / 確認する人</span><h2>採用企業の検証画面</h2><p class="role-name">Example採用社 · 検証者（Verifier）</p><p>修了証の提示を依頼し、氏名・研修コード・修了日を確認します。メールアドレスは求めません。</p>${newTab('/verifier','検証画面を開く','button primary')}</section><section class="first-time"><h2>はじめて試すときは</h2><ol><li>発行画面で「発行案内を作成する」を押します。</li><li>表示された受取リンクから、受講者のウォレットを開きます。</li><li>「発行案内を開く」で内容を確認し、「修了証を受け取る」を押します。</li></ol><p>この体験では1人で両方の役割を操作します。2つの画面は同じPCで動き、受け取った証明は再起動後も残ります。</p></section>`;
+    <section class="role-entry verifier-entry"><span class="step">3 / 確認する人</span><h2>採用企業の検証画面</h2><p class="role-name">Example採用社 · 検証者（Verifier）</p><p>必要な情報を選んで提示を依頼し、受講者が送った項目と検証結果を確認します。</p>${newTab('/verifier','検証画面を開く','button primary')}</section><section class="first-time"><h2>はじめて試すときは</h2><ol><li>発行画面で「発行案内を作成する」を押します。</li><li>表示された受取リンクから、受講者のウォレットを開きます。</li><li>「発行案内を開く」で内容を確認し、「修了証を受け取る」を押します。</li></ol><p>この体験では1人で両方の役割を操作します。2つの画面は同じPCで動き、受け取った証明は再起動後も残ります。</p></section>`;
 }
 function issuerList() {
   if (!offers.length) return '<div class="empty compact"><p>発行案内はまだありません。上の修了記録から作成してください。</p></div>';

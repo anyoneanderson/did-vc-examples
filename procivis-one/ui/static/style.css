@@ -245,3 +245,13 @@ body[data-role="verifier"] .header a, body[data-role="verifier"] .header .local 
 .request-overview p, .identity-panel .mono { overflow-wrap: anywhere; }
 @media(max-width:600px) { .request-overview, .consent-panel, .result-panel {padding:1rem;} }
 body[data-role="verifier"] .record { padding: 1.3rem; background: white; border-radius: 10px; }
+.claim-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.claim-fieldset legend { font-size: 1.1rem; font-weight: 700; margin-bottom: .5rem; }
+.claim-choice { display: flex; gap: .8rem; align-items: center; padding: 1rem; border: 1px solid var(--line); border-radius: 8px; margin-bottom: .6rem; cursor: pointer; }
+.claim-choice input { width: 20px; height: 20px; flex: 0 0 auto; accent-color: var(--primary); }
+.claim-choice:has(input:checked) { background: var(--success-bg); border-color: var(--success); }
+.claim-choice small { display: block; overflow-wrap: anywhere; }
+.claim-requirement { margin-left: auto; font-size: .75rem; white-space: nowrap; color: var(--muted); }
+.not-requested { background: var(--surface); color: var(--muted); cursor: default; }
+.selection-summary { margin-top: 1.3rem; padding: 1rem; background: var(--success-bg); border-radius: 8px; }
+@media(max-width:600px) { .claim-choice { flex-wrap: wrap; } .claim-requirement { margin-left: 2.1rem; } }

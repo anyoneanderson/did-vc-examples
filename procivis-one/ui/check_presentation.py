@@ -17,8 +17,8 @@ def issue():
     return call(path + '/accept', True)
 
 
-def create():
-    p = call('/api/presentations', True, 201)
+def create(claims=None):
+    p = call('/api/presentations', True, 201, body=json.dumps({'claims': claims or FIXTURE['presentation']['requiredClaims']}).encode())
     return p, '/api/presentations/' + p['id']
 
 
@@ -44,9 +44,11 @@ def main():
     assert any(c['offerId'] == offered['id'] for c in consent['candidates'])
     assert consent['requiredClaims'] == FIXTURE['presentation']['requiredClaims']
     assert all('email' not in c['claims'] for c in consent['candidates'])
-    call(path + '/submit', True, 400, body=json.dumps({'offerId': offered['id'], 'consent': False}).encode())
-    call(path + '/submit', True, 409, body=json.dumps({'offerId': '0'*36, 'consent': True}).encode())
-    body = json.dumps({'offerId': offered['id'], 'consent': True}).encode()
+    call(path + '/submit', True, 400, body=json.dumps({'offerId': offered['id'], 'consent': False, 'claims': FIXTURE['presentation']['requiredClaims']}).encode())
+    call(path + '/submit', True, 409, body=json.dumps({'offerId': '0'*36, 'consent': True, 'claims': FIXTURE['presentation']['requiredClaims']}).encode())
+    body = json.dumps({'offerId': offered['id'], 'consent': True, 'claims': FIXTURE['presentation']['requiredClaims']}).encode()
+    call(path + '/submit', True, 400, body=json.dumps({'offerId': offered['id'], 'consent': True, 'claims': ['name']}).encode())
+    assert call(path)['status'] == 'REQUESTED'
     accepted = call(path + '/submit', True, body=body)
     assert accepted['status'] == accepted['coreState'] == 'ACCEPTED'
     assert accepted['receivedClaims'] == {k: FIXTURE['claims'][k] for k in FIXTURE['presentation']['requiredClaims']}
@@ -86,6 +88,22 @@ def main():
         print('PASS: Coreが証明を選んでいない送信を拒否 (HTTP ' + str(e.status) + ')')
     else:
         raise AssertionError('Core accepted empty submission')
+    for keys in (['email'], ['name', 'email'], list(FIXTURE['claims'])):
+        flexible, flexible_path = create(keys)
+        dcql_claims = flexible['requestDetails']['dcql_query']['credentials'][0]['claims']
+        assert {c['path'][0] for c in dcql_claims} == set(keys)
+        consent = call(flexible_path + '/prepare', True)
+        assert all(set(c['claims']) == set(keys) for c in consent['candidates'])
+        body = json.dumps({'offerId': offered['id'], 'consent': True, 'claims': keys}).encode()
+        result = call(flexible_path + '/submit', True, body=body)
+        assert result['status'] == 'ACCEPTED'
+        assert result['receivedClaims'] == {k: FIXTURE['claims'][k] for k in keys}
+        received = call(flexible_path + '/inspect')
+        assert all(received['checks'].values())
+        assert set(received['disclosedClaims']) == set(keys)
+        assert received['undisclosedDigestCount'] == 4 - len(keys)
+        print('PASS: Verifierの要求とHolderの選択、受信原文が一致 ' + ','.join(keys))
+
     # Reuse the chapter 3 adversarial client, isolated from the UI's holder key.
     spec = importlib.util.spec_from_file_location('procivis_cases', Path(__file__).resolve().parents[1] / 'run.py')
     cases = importlib.util.module_from_spec(spec)

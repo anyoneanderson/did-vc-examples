@@ -278,7 +278,7 @@ class Handler(BaseHTTPRequestHandler):
                 body = json.loads(self.rfile.read(length))
                 if not isinstance(body, dict):
                     raise DemoError('リクエストの形式が正しくありません。', 400)
-                if body and not re.fullmatch(r'/api/presentations/[a-f0-9-]{36}/submit', path):
+                if body and path != '/api/presentations' and not re.fullmatch(r'/api/presentations/[a-f0-9-]{36}/submit', path):
                     raise DemoError('この教材は固定の架空データを使います。', 400)
             if path == '/favicon.ico' and not post:
                 return self.send(204, b'')
@@ -298,7 +298,7 @@ class Handler(BaseHTTPRequestHandler):
                 presentations = demo.presentations
                 if path == '/api/presentations':
                     return self.send(201 if post else 200,
-                                     presentations.create() if post else presentations.state())
+                                     presentations.create(body) if post else presentations.state())
                 presentation_match = re.fullmatch(r'/api/presentations/([a-f0-9-]{36})(?:/(prepare|submit|reject|inspect))?', path)
                 if presentation_match:
                     item = presentations.get(presentation_match[1])
