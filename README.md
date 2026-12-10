@@ -7,6 +7,11 @@ ZenChAIneのDID/VC連載と電子書籍に向けた公開教材です。
 ただし、狙った検査で拒否されたことまで確認できたのはそれぞれ10件中9件であり、残る2件の挙動は[検証結果](docs/results.md)に記載しています。
 第3回は2026年12月1日に公開しました。第4回と第5回はProcivis One Coreを主教材にします。
 
+## 第5回：必要な情報だけ提示する
+
+Procivisの採用企業画面で提示を依頼し、ウォレットで同意して修了証を提示できます。
+[起動と操作、失敗例の確認手順](procivis-one/ui/PRESENTATION.md)と[検証記録](docs/chapter05-verification.md)を参照してください。
+
 ## 第4回：画面で修了証を受け取る
 
 [受領画面の手順](procivis-one/ui/README.md)では、研修会社の発行案内から修了証を受け取り、保存した内容をブラウザで確認できます。
@@ -110,7 +115,7 @@ docker image rm did-vc-examples-procivis:v1.87.2
 3. [固定版](versions.json)、[利用条件](THIRD_PARTY.md)、[既知の制約](docs/limitations.md)
 
 `preparation-v0.1.0`は準備資料のタグです。
-第3回の記事は`chapter-03-v1.0.0`を参照します。第4回のタグは記事公開時に作成します。
+第3回の記事は`chapter-03-v1.0.0`を参照します。第4回は`chapter-04-v1.0.0`を参照します。第5回のタグは記事公開時に作成します。
 公開済みタグは付け替えません。
 
 ## 連載と問い合わせ
