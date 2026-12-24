@@ -224,3 +224,34 @@ pre { margin: .8rem 0 1.5rem; }
   .identity-panel .field { grid-template-columns: 1fr; gap: .2rem; }
   .json-data, .raw-data { padding: 1rem; max-height: 22rem; }
 }
+
+/* Chapter 5 keeps the personal wallet and business verifier visually distinct. */
+body[data-role="verifier"] { --primary: #8b481d; --primary-hover: #683614; --bg: #faf9f6; background: var(--bg); }
+body[data-role="verifier"] .header { background: #273447; color: white; }
+body[data-role="verifier"] .header a, body[data-role="verifier"] .header .local { color: white; }
+.request-overview, .consent-panel, .result-panel { padding: 1.7rem; border: 1px solid var(--line); border-radius: 12px; background: white; margin: 1.5rem 0; }
+.result-panel { border-top: 4px solid var(--success); }
+.privacy-note { padding: .8rem 1rem; background: var(--success-bg); color: var(--success); border-radius: 8px; }
+.requested-list { padding-left: 1.3rem; }
+.consent-panel { max-width: 760px; }
+.consent-panel fieldset { border: 0; padding: 0; margin: 0 0 1.5rem; min-width: 0; }
+.consent-panel legend { font-weight: 700; margin-bottom: .8rem; }
+.credential-choice, .consent-check { display: flex; align-items: flex-start; gap: .8rem; padding: 1rem; border: 1px solid var(--line); border-radius: 8px; margin-bottom: .6rem; cursor: pointer; }
+.credential-choice input, .consent-check input { flex: 0 0 auto; width: 20px; height: 20px; margin-top: .25rem; accent-color: var(--primary); }
+.credential-choice:has(input:checked) { background: var(--success-bg); border-color: var(--success); }
+.credential-choice small { display: block; color: var(--muted); }
+.consent-check { margin: 1.5rem 0; }
+.verifier-entry { border-top: 4px solid #8b481d; margin: 1.5rem 0; }
+.request-overview p, .identity-panel .mono { overflow-wrap: anywhere; }
+@media(max-width:600px) { .request-overview, .consent-panel, .result-panel {padding:1rem;} }
+body[data-role="verifier"] .record { padding: 1.3rem; background: white; border-radius: 10px; }
+.claim-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.claim-fieldset legend { font-size: 1.1rem; font-weight: 700; margin-bottom: .5rem; }
+.claim-choice { display: flex; gap: .8rem; align-items: center; padding: 1rem; border: 1px solid var(--line); border-radius: 8px; margin-bottom: .6rem; cursor: pointer; }
+.claim-choice input { width: 20px; height: 20px; flex: 0 0 auto; accent-color: var(--primary); }
+.claim-choice:has(input:checked) { background: var(--success-bg); border-color: var(--success); }
+.claim-choice small { display: block; overflow-wrap: anywhere; }
+.claim-requirement { margin-left: auto; font-size: .75rem; white-space: nowrap; color: var(--muted); }
+.not-requested { background: var(--surface); color: var(--muted); cursor: default; }
+.selection-summary { margin-top: 1.3rem; padding: 1rem; background: var(--success-bg); border-radius: 8px; }
+@media(max-width:600px) { .claim-choice { flex-wrap: wrap; } .claim-requirement { margin-left: 2.1rem; } }

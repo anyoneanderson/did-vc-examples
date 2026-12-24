@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from lab import FIXTURE, ApiError, request
 from inspection import InspectionError, inspect_sdjwt, public_key_info
+from presentation import PresentationDemo
 
 DATA = ROOT / 'runtime/chapter04'
 STATIC = Path(__file__).parent / 'static'
@@ -44,6 +45,7 @@ class WalletDemo:
         self.db.execute('CREATE TABLE IF NOT EXISTS offers (id TEXT PRIMARY KEY, value TEXT NOT NULL)')
         self.db.commit()
         self.lock = threading.RLock()
+        self.presentations = PresentationDemo(self, DemoError)
 
     def api(self, path, data=None):
         token = (self.directory / 'config/token').read_text().strip()
@@ -261,6 +263,8 @@ class Handler(BaseHTTPRequestHandler):
     def dispatch(self, post=False):
         hosts = {f'localhost:{UI_PORT}', f'127.0.0.1:{UI_PORT}'}
         try:
+            path = urllib.parse.urlsplit(self.path).path
+            body = {}
             if self.headers.get('Host') not in hosts:
                 raise DemoError('localhostから開いてください。', 403)
             if post:
@@ -271,14 +275,19 @@ class Handler(BaseHTTPRequestHandler):
                 length = int(self.headers.get('Content-Length', '0'))
                 if not 0 < length <= 1024:
                     raise DemoError('リクエストの形式が正しくありません。', 400)
-                if json.loads(self.rfile.read(length)) != {}:
+                body = json.loads(self.rfile.read(length))
+                if not isinstance(body, dict):
+                    raise DemoError('リクエストの形式が正しくありません。', 400)
+                if body and path != '/api/presentations' and not re.fullmatch(r'/api/presentations/[a-f0-9-]{36}/submit', path):
                     raise DemoError('この教材は固定の架空データを使います。', 400)
-            path = urllib.parse.urlsplit(self.path).path
             if path == '/favicon.ico' and not post:
                 return self.send(204, b'')
             assets = {'/': ('index.html', 'text/html; charset=utf-8'),
                       '/issuer': ('index.html', 'text/html; charset=utf-8'),
                       '/wallet': ('index.html', 'text/html; charset=utf-8'),
+                      '/verifier': ('presentation.html', 'text/html; charset=utf-8'),
+                      '/present': ('presentation.html', 'text/html; charset=utf-8'),
+                      '/presentation.js': ('presentation.js', 'text/javascript; charset=utf-8'),
                       '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
                       '/style.css': ('style.css', 'text/css; charset=utf-8')}
             if not post and path in assets:
@@ -286,6 +295,22 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, (STATIC / name).read_bytes(), kind)
             with self.server.demo.lock:
                 demo = self.server.demo
+                presentations = demo.presentations
+                if path == '/api/presentations':
+                    return self.send(201 if post else 200,
+                                     presentations.create(body) if post else presentations.state())
+                presentation_match = re.fullmatch(r'/api/presentations/([a-f0-9-]{36})(?:/(prepare|submit|reject|inspect))?', path)
+                if presentation_match:
+                    item = presentations.get(presentation_match[1])
+                    action = presentation_match[2]
+                    if not post and not action:
+                        return self.send(200, presentations.consent(item))
+                    if not post and action == 'inspect':
+                        return self.send(200, presentations.inspect(item))
+                    if post and action == 'submit':
+                        return self.send(200, presentations.submit(item, body))
+                    if post and action in ('prepare', 'reject'):
+                        return self.send(200, getattr(presentations, action)(item))
                 if path == '/api/state' and not post:
                     return self.send(200, demo.state())
                 if path == '/api/identities' and not post:
@@ -310,7 +335,7 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, json.JSONDecodeError):
             self.send(400, {'error': 'リクエストの形式が正しくありません。'})
         except ApiError as error:
-            self.send(502, {'error': f'Coreが処理を完了できませんでした（HTTP {error.status}）。再読み込みで状態を確認し、未受領の場合は新しい発行案内でお試しください。'})
+            self.send(502, {'error': f'Coreが処理を完了できませんでした（HTTP {error.status}）。再読み込みで状態を確認してください。提示のエラーは採用企業の画面で新しい依頼を作成し、受領のエラーは新しい発行案内でお試しください。'})
         except (urllib.error.URLError, TimeoutError, ConnectionError):
             self.send(503, {'error': 'Coreに接続できません。起動状態を確認し、「再読み込み」を押してください。'})
         except FileNotFoundError:
